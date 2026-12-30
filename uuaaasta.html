@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Jõulukaart</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+  <style>
+    html, body {
+      margin:0;
+      padding:0;
+      background:#000;
+      height:100%;
+      overflow:hidden; /* väldib scroll-riba, kui skaleeritud kaart natuke üle serva ulatub */
+    }
+
+    /* Wrapper, mis tsentreerib skaleeritud kaardi */
+    #stage-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .kaart {
+      position: relative;
+      width: 800px;   /* fikseeritud disainisuurus - EI MUUDA */
+      height: 800px;
+      background: url('Taust.png') no-repeat center center;
+      background-size: cover;
+      transform-origin: center center;
+      flex-shrink: 0;
+    }
+
+    #visual-effects {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      transition: opacity 0.5s ease;
+    }
+    .kaart[data-effect] #visual-effects { opacity: 1; }
+
+    /* Ülemine kalligraafiline tervitus */
+    .joulutervitus {
+      position: absolute;
+      z-index: 1;
+      top: 20px; left: 50%;
+      transform: translateX(-50%);
+      font-family: "Great Vibes", "Brush Script MT", "Segoe Script", cursive;
+      font-size: 64px;
+      color: #fff;
+      text-shadow: 0 0 12px rgba(255,215,0,0.9);
+      white-space: nowrap;
+    }
+
+    /* Kerge, kaduv vihje */
+    .vihje {
+      position: absolute;
+      z-index: 1;
+      top: 100px; left: 50%;
+      transform: translateX(-50%);
+      font-family: sans-serif;
+      font-size: 18px;
+      color: rgba(255,255,255,0.75);
+      white-space: nowrap;
+      transition: opacity 0.6s ease;
+      pointer-events: none;
+    }
+    .vihje.peidetud { opacity: 0; }
+
+    .star {
+      position: absolute;
+      z-index: 1;
+      width: 96px; height: 96px; /* fikseeritud klikiala */
+      background: transparent;
+      cursor: pointer;
+      border-radius: 50%;
+      transition: box-shadow 0.2s ease;
+    }
+    .star:hover {
+      box-shadow: 0 0 14px 4px rgba(255,255,255,0.35);
+    }
+
+    .star.playing {
+      box-shadow: 0 0 0 0 rgba(255, 215, 0, 0.8);
+      animation: pulse 1.6s ease-out infinite;
+    }
+    .star.paused {
+      box-shadow: 0 0 12px 2px rgba(255, 255, 255, 0.5);
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(255, 215, 0, 0.8); }
+      70% { box-shadow: 0 0 24px 14px rgba(255, 215, 0, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 215, 0, 0); }
+    }
+
+    /* Kontakt keskel all */
+    .kontakt {
+      position: absolute;
+      z-index: 1;
+      bottom: 20px; left: 50%;
+      transform: translateX(-50%);
+      font-family: sans-serif;
+    }
+    .kontakt a {
+      color: white;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .kontakt a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div id="stage-wrapper">
+    <div class="kaart" id="kaart">
+      <canvas id="visual-effects" width="800" height="800" aria-hidden="true"></canvas>
+      <!-- Ülemine tervitus -->
+      <div class="joulutervitus">Head Uut Aaastat!</div>
+      <div class="vihje" id="vihje">✨ Puuduta tähte, et kuulata laulu</div>
+
+      <!-- Täheklikid (fikseeritud px koordinaadid) -->
+      <div class="star" style="top:263px; left:349px;" data-file="Laul1.mp3" data-effect="fireworks"></div>
+      <div class="star" style="top:325px; left:445px;" data-file="Laul2.mp3" data-effect="waves"></div>
+      <div class="star" style="top:428px; left:447px;" data-file="Laul3.mp3" data-effect="starlight"></div>
+      <div class="star" style="top:469px; left:346px;" data-file="Laul4.mp3" data-effect="gold-rain"></div>
+      <div class="star" style="top:422px; left:229px;" data-file="Laul5.mp3" data-effect="aurora"></div>
+      <div class="star" style="top:311px; left:251px;" data-file="Laul6.mp3" data-effect="rings"></div>
+      <div class="star" style="top:364px; left:346px;" data-file="Laul7.mp3" data-effect="confetti"></div>
+
+      <!-- Kontakt keskel all -->
+      <div class="kontakt">
+        <a href="mailto:info@kahem.info">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="white" viewBox="0 0 24 24">
+            <path d="M2 4h20v16H2V4zm2 2v.511l8 6.4 8-6.4V6H4zm16 12V9.489l-8 6.4-8-6.4V18h16z"/>
+          </svg>
+          info@kahem.info
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <audio id="player" preload="none"></audio>
+  <script>
+    const player = document.getElementById('player');
+    const board = document.getElementById('kaart');
+    const stageWrapper = document.getElementById('stage-wrapper');
+    const vihje = document.getElementById('vihje');
+    const visualCanvas = document.getElementById('visual-effects');
+    const visualContext = visualCanvas.getContext('2d');
+    let currentStar = null;
+    let currentFile = null;
+    let activeEffect = null;
+    let visualFrame = null;
+    let visualParticles = [];
+    let visualStars = [];
+    let visualRings = [];
+    let visualLastTime = 0;
+    let visualLastBurst = 0;
+    let visualSpawnRemainder = 0;
+    let visualLoadId = 0;
+    const visualColors = {
+      fireworks: ['#fff0a8', '#ffd44d', '#ff8a40', '#f04a65'],
+      waves: ['#57d5ff', '#b3f4ff', '#4485ff'],
+      starlight: ['#ffffff', '#b8e4ff', '#ffe8a3'],
+      'gold-rain': ['#ffe59a', '#ffc13d', '#fff8d7'],
+      aurora: ['#80ffd4', '#5c8fff', '#d584ff'],
+      rings: ['#fff3b0', '#ff77ac', '#92eaff'],
+      confetti: ['#ff5e7e', '#ffd84d', '#68d7ff', '#b99bff']
+    };
+
+    // --- Fikseeritud mõõtkava säilitamine igal ekraanil ---
+    // Selle asemel et lasta brauseril kaarti "omal moel" mahutada,
+    // arvutame skaala ise ja rakendame transform: scale().
+    // Nii jäävad tähtede klikialad alati täpselt õigesse kohta,
+    // olenemata brauseri/seadme iseärasustest.
+    function skaleeriKaart() {
+      const varu = 0.96; // väike varu, et miski ei puutuks serva
+      const skaala = Math.min(
+        (window.innerWidth * varu) / 800,
+        (window.innerHeight * varu) / 800
+      );
+      board.style.transform = `scale(${skaala})`;
+    }
+    window.addEventListener('resize', skaleeriKaart);
+    window.addEventListener('orientationchange', skaleeriKaart);
+    skaleeriKaart();
+
+    function peataVisuaalid() {
+      if (visualFrame !== null) cancelAnimationFrame(visualFrame);
+      visualFrame = null;
+      activeEffect = null;
+      visualParticles = [];
+      visualStars = [];
+      visualRings = [];
+      visualLastTime = 0;
+      visualLastBurst = 0;
+      visualSpawnRemainder = 0;
+      board.removeAttribute('data-effect');
+      visualContext.clearRect(0, 0, visualCanvas.width, visualCanvas.height);
+    }
+
+    function tekitaIlutulestik() {
+      const colors = visualColors.fireworks;
+      const centerX = 90 + Math.random() * 620;
+      const centerY = 100 + Math.random() * 360;
+      const osakesi = 36;
+
+      for (let i = 0; i < osakesi; i += 1) {
+        const nurk = (Math.PI * 2 * i) / osakesi + Math.random() * 0.12;
+        const kiirus = 65 + Math.random() * 120;
+        visualParticles.push({
+          x: centerX,
+          y: centerY,
+          vx: Math.cos(nurk) * kiirus,
+          vy: Math.sin(nurk) * kiirus,
+          elu: 1,
+          kadu: 0.55 + Math.random() * 0.3,
+          suurus: 2 + Math.random() * 2,
+          varv: colors[Math.floor(Math.random() * colors.length)],
+          raskus: 45
+        });
+      }
+    }
+
+    function joonistaLainetus(aeg, aurora = false) {
+      const colors = visualColors[activeEffect];
+      const helendus = 0.1 + (Math.sin(aeg * 0.8) + 1) * 0.055;
+      const halo = visualContext.createRadialGradient(400, 390, 40, 400, 390, 470);
+      halo.addColorStop(0, `${colors[0]}00`);
+      halo.addColorStop(1, colors[0]);
+      visualContext.globalAlpha = helendus;
+      visualContext.fillStyle = halo;
+      visualContext.fillRect(0, 0, 800, 800);
+
+      for (let kiht = 0; kiht < 4; kiht += 1) {
+        const varv = colors[kiht % colors.length];
+        const nihutus = aeg * (aurora ? 0.55 : 0.8) + kiht * 1.7;
+        const keskY = aurora ? 100 + kiht * 24 : 310 + kiht * 95;
+        visualContext.beginPath();
+        visualContext.moveTo(0, aurora ? 0 : keskY);
+
+        for (let x = 0; x <= 800; x += 12) {
+          const y = keskY + Math.sin(x / (aurora ? 115 : 95) + nihutus) * (aurora ? 70 : 30);
+          visualContext.lineTo(x, y);
+        }
+
+        if (aurora) {
+          visualContext.lineTo(800, 0);
+          visualContext.closePath();
+          const gradient = visualContext.createLinearGradient(0, 0, 0, 430);
+          gradient.addColorStop(0, `${varv}b0`);
+          gradient.addColorStop(1, `${varv}00`);
+          visualContext.globalAlpha = 0.13;
+          visualContext.fillStyle = gradient;
+          visualContext.fill();
+        } else {
+          visualContext.globalAlpha = 0.46;
+          visualContext.strokeStyle = varv;
+          visualContext.lineWidth = 3 + kiht;
+          visualContext.shadowColor = varv;
+          visualContext.shadowBlur = 18;
+          visualContext.stroke();
+        }
+      }
+
+      visualContext.globalAlpha = 1;
+      visualContext.shadowBlur = 0;
+    }
+
+    function joonistaTaevatahed(aeg) {
+      if (visualStars.length === 0) {
+        visualStars = Array.from({ length: 64 }, () => ({
+          x: Math.random() * 800,
+          y: Math.random() * 800,
+          faas: Math.random() * Math.PI * 2,
+          kiirus: 0.8 + Math.random() * 1.8,
+          suurus: 1 + Math.random() * 2.5
+        }));
+      }
+
+      for (const tahk of visualStars) {
+        const helendus = 0.2 + (Math.sin(aeg * tahk.kiirus + tahk.faas) + 1) * 0.4;
+        visualContext.globalAlpha = helendus;
+        visualContext.fillStyle = visualColors.starlight[
+          Math.floor((tahk.faas * 10) % visualColors.starlight.length)
+        ];
+        visualContext.beginPath();
+        visualContext.arc(tahk.x, tahk.y, tahk.suurus, 0, Math.PI * 2);
+        visualContext.fill();
+      }
+      visualContext.globalAlpha = 1;
+    }
+
+    function joonistaOsakesed(delta, vihm = false) {
+      const colors = visualColors[activeEffect];
+      visualSpawnRemainder += delta * (vihm ? 25 : 18);
+      while (visualSpawnRemainder >= 1 && visualParticles.length < 110) {
+        visualParticles.push({
+          x: Math.random() * 800,
+          y: -12,
+          vx: (Math.random() - 0.5) * (vihm ? 18 : 70),
+          vy: 35 + Math.random() * (vihm ? 80 : 115),
+          elu: 1,
+          kadu: 0.12 + Math.random() * 0.08,
+          suurus: vihm ? 1 + Math.random() * 2 : 4 + Math.random() * 5,
+          varv: colors[Math.floor(Math.random() * colors.length)],
+          raskus: 12,
+          pööre: Math.random() * Math.PI,
+          pööreKiirus: (Math.random() - 0.5) * 5
+        });
+        visualSpawnRemainder -= 1;
+      }
+
+      for (const osake of visualParticles) {
+        osake.x += osake.vx * delta;
+        osake.y += osake.vy * delta;
+        osake.vy += osake.raskus * delta;
+        osake.elu -= osake.kadu * delta;
+        osake.pööre += osake.pööreKiirus * delta;
+        if (osake.elu <= 0 || osake.y > 820) continue;
+
+        visualContext.globalAlpha = Math.max(0, osake.elu);
+        visualContext.fillStyle = osake.varv;
+        if (vihm) {
+          visualContext.fillRect(osake.x, osake.y, osake.suurus, osake.suurus * 3);
+        } else {
+          visualContext.save();
+          visualContext.translate(osake.x, osake.y);
+          visualContext.rotate(osake.pööre);
+          visualContext.fillRect(-osake.suurus / 2, -osake.suurus / 2, osake.suurus, osake.suurus * 0.55);
+          visualContext.restore();
+        }
+      }
+      visualParticles = visualParticles.filter((osake) => osake.elu > 0 && osake.y <= 820);
+      visualContext.globalAlpha = 1;
+    }
+
+    function joonistaRõngad(aeg, delta) {
+      if (aeg - visualLastBurst > 0.9) {
+        const colors = visualColors.rings;
+        visualRings.push({
+          x: 130 + Math.random() * 540,
+          y: 140 + Math.random() * 500,
+          raadius: 5,
+          elu: 1,
+          varv: colors[Math.floor(Math.random() * colors.length)]
+        });
+        visualLastBurst = aeg;
+      }
+
+      for (const rõngas of visualRings) {
+        rõngas.raadius += 90 * delta;
+        rõngas.elu -= 0.42 * delta;
+        visualContext.globalAlpha = Math.max(0, rõngas.elu);
+        visualContext.strokeStyle = rõngas.varv;
+        visualContext.lineWidth = 3;
+        visualContext.shadowColor = rõngas.varv;
+        visualContext.shadowBlur = 16;
+        visualContext.beginPath();
+        visualContext.arc(rõngas.x, rõngas.y, rõngas.raadius, 0, Math.PI * 2);
+        visualContext.stroke();
+      }
+      visualRings = visualRings.filter((rõngas) => rõngas.elu > 0);
+      visualContext.globalAlpha = 1;
+      visualContext.shadowBlur = 0;
+    }
+
+    function joonistaVisuaalid(aegMs) {
+      if (!activeEffect) return;
+      const aeg = (aegMs - visualLastTime) / 1000;
+      const delta = Math.min(aeg || 0, 0.05);
+      visualLastTime = aegMs;
+      visualContext.clearRect(0, 0, 800, 800);
+
+      if (activeEffect === 'fireworks') {
+        if (aegMs - visualLastBurst > 1150) {
+          tekitaIlutulestik();
+          visualLastBurst = aegMs;
+        }
+        for (const osake of visualParticles) {
+          osake.x += osake.vx * delta;
+          osake.y += osake.vy * delta;
+          osake.vy += osake.raskus * delta;
+          osake.elu -= osake.kadu * delta;
+          if (osake.elu <= 0) continue;
+          visualContext.globalAlpha = osake.elu;
+          visualContext.fillStyle = osake.varv;
+          visualContext.shadowColor = osake.varv;
+          visualContext.shadowBlur = 12;
+          visualContext.beginPath();
+          visualContext.arc(osake.x, osake.y, osake.suurus, 0, Math.PI * 2);
+          visualContext.fill();
+        }
+        visualParticles = visualParticles.filter((osake) => osake.elu > 0);
+        visualContext.globalAlpha = 1;
+        visualContext.shadowBlur = 0;
+      } else if (activeEffect === 'waves') {
+        joonistaLainetus(aegMs / 1000);
+      } else if (activeEffect === 'starlight') {
+        joonistaTaevatahed(aegMs / 1000);
+      } else if (activeEffect === 'gold-rain' || activeEffect === 'confetti') {
+        joonistaOsakesed(delta, activeEffect === 'gold-rain');
+      } else if (activeEffect === 'aurora') {
+        joonistaLainetus(aegMs / 1000, true);
+      } else if (activeEffect === 'rings') {
+        joonistaRõngad(aegMs / 1000, delta);
+      }
+
+      visualFrame = requestAnimationFrame(joonistaVisuaalid);
+    }
+
+    function alustaVisuaalid(effect) {
+      peataVisuaalid();
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+      const pixelisuhe = Math.min(window.devicePixelRatio || 1, 2);
+      visualCanvas.width = 800 * pixelisuhe;
+      visualCanvas.height = 800 * pixelisuhe;
+      visualContext.setTransform(pixelisuhe, 0, 0, pixelisuhe, 0, 0);
+      activeEffect = effect;
+      board.dataset.effect = effect;
+      visualLastTime = performance.now();
+      visualLastBurst = 0;
+      visualFrame = requestAnimationFrame(joonistaVisuaalid);
+    }
+
+    function peidaVihje() {
+      vihje.classList.add('peidetud');
+    }
+
+    function taastaTaht(star) {
+      star.classList.remove('playing', 'paused');
+    }
+
+    board.addEventListener('click', (e) => {
+      const star = e.target.closest('.star');
+      if (!star) return;
+
+      peidaVihje();
+
+      const file = star.dataset.file;
+
+      // Sama täht uuesti - paus/jätka
+      if (currentStar === star && currentFile === file) {
+        if (player.paused) {
+          player.play().then(() => {
+            if (currentStar !== star || currentFile !== file || player.paused) return;
+            star.classList.remove('paused');
+            star.classList.add('playing');
+            alustaVisuaalid(star.dataset.effect);
+          }).catch(() => {
+            if (currentStar !== star) return;
+            taastaTaht(star);
+            peataVisuaalid();
+          });
+        } else {
+          player.pause();
+          star.classList.remove('playing');
+          star.classList.add('paused');
+          peataVisuaalid();
+        }
+        return;
+      }
+
+      // Vahetame lugu - peatame eelmise korrektselt enne uue laadimist,
+      // et üleminek ei oleks järsk/konarlik
+      if (currentStar) taastaTaht(currentStar);
+      peataVisuaalid();
+      player.pause();
+
+      currentStar = star;
+      currentFile = file;
+      const loadId = ++visualLoadId;
+      player.src = file;
+
+      // Ootame, kuni fail on tegelikult laaditud, enne kui currentTime
+      // ja play() käivitame - vanemates brauserites väldib see tõmblusi/vigu
+      const alustaMangimist = () => {
+        if (loadId !== visualLoadId || currentStar !== star || currentFile !== file) return;
+        player.currentTime = 0;
+        player.play().then(() => {
+          if (loadId !== visualLoadId || currentStar !== star || player.paused) return;
+          star.classList.add('playing');
+          star.classList.remove('paused');
+          alustaVisuaalid(star.dataset.effect);
+        }).catch(() => {
+          // Autoplay blokeeritud vms - jätame tähe neutraalseks
+          if (currentStar === star) taastaTaht(star);
+          peataVisuaalid();
+        });
+      };
+
+      player.addEventListener('loadedmetadata', alustaMangimist, { once: true });
+      player.load();
+    });
+
+    player.addEventListener('ended', () => {
+      if (currentStar) taastaTaht(currentStar);
+      visualLoadId += 1;
+      currentStar = null;
+      currentFile = null;
+      peataVisuaalid();
+    });
+
+    // Kui fail puudub / on katki - ei jää täht "igavesti mängima"
+    player.addEventListener('error', () => {
+      if (currentStar) taastaTaht(currentStar);
+      visualLoadId += 1;
+      currentStar = null;
+      currentFile = null;
+      peataVisuaalid();
+    });
+  </script>
+</body>
+</html>
